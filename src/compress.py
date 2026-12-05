@@ -22,3 +22,9 @@ def rel_error(A, B):
 # predict error using singular values
 def predicted_error(s, k):
     return np.sqrt(np.sum(s[k:]**2) / np.sum(s**2))
+
+# find smallest rank that meets error target
+def k_for_error(s, target):
+    for k in range(1, len(s) + 1):
+        if predicted_error(s, k) <= target:
+            return k
