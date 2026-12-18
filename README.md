@@ -1,63 +1,78 @@
-# how much of a photo can you throw away?
+# SVD Image Compression
 
-![Original photo and three compressed versions](figures/hero.png)
+**Exploring how much image information can be removed while preserving recognizable detail.**
 
-**At k = 20; my photo has a compression ratio of 15.73 w/ only 8.1% relative error.**
+![Original photo and three rank-reduced reconstructions](figures/hero.png)
 
-## the question
+A Python and applied linear algebra project comparing truncated singular value decomposition across photographs, repeating patterns, and noise.
 
-How much image data can be removed while still preserving recognizable detail? I wanted to compare how well SVD compression works on different types of images.
+## Method
 
-## the idea
+A grayscale image is represented as a matrix of brightness values. Singular value decomposition separates that matrix into ordered components. Retaining the first `k` components produces a rank-`k` approximation.
 
-A grayscale (gs) image is a matrix of brightness values; SVD separates the matrix into rank-one components ordered from most to least important.
+Storing those factors requires `k(m + n + 1)` numerical values for an `m × n` image, compared with `mn` values for the original matrix. Truncated SVD minimizes the Frobenius-norm approximation error among matrices of rank at most `k`.
 
-A = σ₁u₁v₁ᵀ + σ₂u₂v₂ᵀ + ⋯
+## Reported findings
 
-Keeping only the 1st k components requires k(m + n + 1) values instead of mn; the Eckart-Young theorem states that truncated SVD gives an optimal rank-k approximation.
+The existing project analysis reports:
 
-## results
+- At `k = 20`, the personal photograph has a theoretical numerical-storage ratio of **15.73** and **8.1% relative reconstruction error**.
+- Rotating stripes by five degrees increases the reported rank needed for a 5% relative error target from 1 to 69.
+- Repeating patterns can require fewer components than random noise.
 
-### 1. storage vs. quality
+These are project-reported findings; this documentation update did not rerun the notebooks.
 
-At k = 20; my photo remains recognizable w/ a compression ratio of 15.73 and a relative error of 8.1%.
+![Relative error versus numerical-storage ratio](figures/error_vs_ratio.png)
 
-![Error vs. compression](figures/error_vs_ratio.png)
+![Effect of stripe angle on low-rank reconstruction](figures/angles.png)
 
-### 2. which images the SVD likes
+## Reusable functions
 
-Tilting stripes by just 5 degrees increases the required rank from 1 to 69 at 5% relative error. Simple repeating patterns compress better than random noise.
+[`src/compress.py`](src/compress.py) implements:
 
-![Same stripes different angles](figures/angles.png)
+- `rank_k_approx(A, k)` — reconstruct a matrix using its leading SVD components.
+- `storage(m, n, k)` — calculate factor-storage requirements in numerical values.
+- `compression_ratio(m, n, k)` — compare original and factor-storage counts.
+- `rel_error(A, B)` — measure relative reconstruction error.
+- `predicted_error(s, k)` — estimate relative error from discarded singular values.
+- `k_for_error(s, target)` — find the first rank meeting a target error.
 
-## limitations
+Use meaningful ranks and nonzero reference matrices. The helpers do not provide comprehensive input validation.
 
-Low relative error doesnt always mean an image is readable; background pixels can dominate the error even when letters lose their detail; additionally saving fewer numerical values doesn't necessarily mean saving the same proportion of bytes.
+## Run locally
 
-## how to run it
+Use Python and Jupyter in a virtual environment:
 
-Open any notebook in notebooks/ click "Open in Colab" then select Runtime > Run all.
+```sh
+python -m pip install -r requirements.txt
+python -m pip install jupyterlab
+python -m jupyterlab
+```
 
-Reusable functions are located in src/compress.py.
+Open the notebooks in sequence:
 
-Required Python packages are listed in requirements.txt.
+1. [Image as a matrix](notebooks/01_image_as_matrix.ipynb)
+2. [SVD approximation](notebooks/02_svd_approximation.ipynb)
+3. [Measuring compression](notebooks/03_measuring_compression.ipynb)
+4. [Comparing image types](notebooks/04_which_images.ipynb)
+5. [Creating the comparison figure](notebooks/05_hero_figure.ipynb)
 
-## data and references
+The repository includes dependency pins in `requirements.txt`. Environment installation and notebook execution were not repeated for this documentation update.
 
-- Test images: scikit-image (skimage.data) BSD license.
-- Personal photograph: Weston K. October 2025.
-- C. Eckart and G. Young (1936) the approximation of one matrix by another of lower rank; Psychometrika 1 211-218.
+## Limitations
 
-## use of AI tools
+A numerical-storage ratio is not a measured PNG or JPEG file-size reduction. Low matrix error does not guarantee perceptual quality or readable text; background pixels can dominate the metric. Results depend on image content, orientation, and chosen rank.
 
-Some parts of the project were unfamiliar to me; so I spent a few hours at tutoring in Swearingen; when tutoring wasn't available I turned to ChatGPT for additional help w/ python/explanations/troubleshooting.
+## Data and references
 
-## about
+- Example images: `scikit-image` / `skimage.data`; review applicable image-specific attribution and usage terms.
+- Personal photograph: Weston K., October 2025; see [data attribution](data/README.md).
+- C. Eckart and G. Young (1936), “The Approximation of One Matrix by Another of Lower Rank,” *Psychometrika*, 1, 211–218.
 
-Alyssia Gaston
+## Learning context and assistance
 
-MATH 344L: Applied Linear Algebra Lab
+Created for **MATH 344L: Applied Linear Algebra Lab**, University of South Carolina, Fall 2026.
 
-University of South Carolina
+The original project disclosure states that university tutoring and ChatGPT were used for Python explanations and troubleshooting. That disclosure is retained here.
 
-Fall 2026
+[Alyssia (Gabrielle) Gaston](https://alyssia-gaston.netlify.app/)
